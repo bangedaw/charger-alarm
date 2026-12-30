@@ -92,21 +92,18 @@ object Device {
         return true
     }
 
-    /** Mengetuk elemen di layar mana pun, termasuk panel milik sistem. */
-    fun tap(text: String) {
+    /** Letak sebuah teks di layar mana pun, termasuk panel milik sistem. `null` jika tidak tampil. */
+    fun find(text: String): Rect? {
         val automation = instrumentation.uiAutomation
-        automation.serviceInfo = automation.serviceInfo.apply {
-            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        val info = automation.serviceInfo
+        if (info.flags and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS == 0) {
+            info.flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            automation.serviceInfo = info
         }
-        val bounds = Rect()
-        eventually("\"$text\" tampil di layar") {
-            val node = automation.windows.firstNotNullOfOrNull { window ->
-                window.root?.findAccessibilityNodeInfosByText(text)?.firstOrNull { it.isVisibleToUser }
-            }
-            node?.getBoundsInScreen(bounds)
-            node != null
-        }
-        shell("input tap ${bounds.centerX()} ${bounds.centerY()}")
+        return automation.windows
+            .flatMap { it.root?.findAccessibilityNodeInfosByText(text).orEmpty() }
+            .firstOrNull { it.isVisibleToUser }
+            ?.let { node -> Rect().also(node::getBoundsInScreen) }
     }
 
     fun reset() {

@@ -1,6 +1,7 @@
 package dev.chargeralarm.tile
 
 import android.app.Activity
+import android.graphics.Rect
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chargeralarm.Device
@@ -44,12 +45,23 @@ class TileOnLockScreenTest {
     /** Tombol diketuk di layar, karena `cmd statusbar click-tile` tidak berfungsi selama HP terkunci. */
     private fun tapTileAndEnterPin() {
         Device.wake()
-        SystemClock.sleep(1_000) // Sistem mengabaikan masukan selama animasi layar menyala.
-        Device.shell("cmd statusbar expand-settings")
-        SystemClock.sleep(1_000)
-        Device.tap("Jaga charger")
+        val place = openPanel()
+        Device.shell("input tap ${place.centerX()} ${place.centerY()}")
         SystemClock.sleep(1_500)
         Device.enterPin()
+    }
+
+    /** Android 8 hanya membuka panel lewat gerakan geser, dan versi baru kadang mengabaikan perintah yang terlalu cepat. */
+    private fun openPanel(): Rect {
+        repeat(4) {
+            for (command in listOf("cmd statusbar expand-settings", "input swipe 540 10 540 1300 300")) {
+                SystemClock.sleep(500)
+                Device.shell(command)
+                SystemClock.sleep(1_000) // Menunggu animasi panel, supaya letak tombol sudah tetap.
+                Device.find("Jaga charger")?.let { return it }
+            }
+        }
+        throw AssertionError("Panel Quick Settings tidak bisa dibuka")
     }
 
     @Test
