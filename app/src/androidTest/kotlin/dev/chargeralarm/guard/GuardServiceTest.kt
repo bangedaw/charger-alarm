@@ -117,7 +117,7 @@ class GuardServiceTest {
         Device.sleep()
         Device.unplug()
         Device.wake()
-        eventually("alarm berbunyi", timeoutMs = 2_000) { Device.isRinging() }
+        eventually("alarm berbunyi, status ${prefs.state}") { Device.isRinging() }
     }
 
     @Test

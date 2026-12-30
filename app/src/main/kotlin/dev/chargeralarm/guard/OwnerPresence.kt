@@ -27,6 +27,10 @@ class OwnerPresence(private var screenOn: Boolean, private var keyguardLocked: B
         settled = false
     }
 
+    /** Menyamakan dengan kondisi HP yang sebenarnya, karena kabar dari sistem bisa terlambat atau hilang. */
+    fun sync(screenOn: Boolean, keyguardLocked: Boolean, nowMs: Long) =
+        if (screenOn) onScreenOn(keyguardLocked, nowMs) else onScreenOff()
+
     /**
      * Dipanggil saat sistem mengirim `USER_PRESENT`. Mengembalikan `true` hanya jika kunci benar-benar dibuka.
      *

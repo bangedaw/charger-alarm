@@ -217,8 +217,10 @@ class GuardService : Service() {
         }
     }
 
-    /** Broadcast layar bisa terlambat beberapa ratus milidetik, jadi kondisi sebenarnya ikut diperiksa. */
-    private fun isPhoneOpen() = power.isInteractive && !keyguard.isKeyguardLocked && presence.isOpen(now())
+    private fun isPhoneOpen(): Boolean {
+        presence.sync(power.isInteractive, keyguard.isKeyguardLocked, now())
+        return presence.isOpen(now())
+    }
 
     private fun now() = SystemClock.elapsedRealtime()
 

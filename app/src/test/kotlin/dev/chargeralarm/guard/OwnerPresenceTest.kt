@@ -77,6 +77,31 @@ class OwnerPresenceTest {
         assertFalse(presence.isOpen(5_001))
     }
 
+    /** Android bisa menggabungkan layar mati dan menyala yang berdekatan, sehingga kabarnya tidak pernah datang. */
+    @Test
+    fun syncCatchesScreenOffThatWasNeverAnnounced() {
+        val presence = OwnerPresence(screenOn = true, keyguardLocked = false)
+        presence.sync(screenOn = false, keyguardLocked = false, nowMs = 1_000)
+        assertFalse(presence.isOpen(1_000))
+        presence.sync(screenOn = true, keyguardLocked = false, nowMs = 1_200)
+        assertFalse(presence.isOpen(2_000))
+        assertTrue(presence.isOpen(3_200))
+    }
+
+    @Test
+    fun syncCatchesLockThatWasNeverAnnounced() {
+        val presence = OwnerPresence(screenOn = true, keyguardLocked = false)
+        presence.sync(screenOn = true, keyguardLocked = true, nowMs = 1_000)
+        assertFalse(presence.isOpen(10_000))
+    }
+
+    @Test
+    fun syncKeepsUnlockedPhoneOpen() {
+        val presence = OwnerPresence(screenOn = true, keyguardLocked = false)
+        presence.sync(screenOn = true, keyguardLocked = false, nowMs = 1_000)
+        assertTrue(presence.isOpen(1_000))
+    }
+
     @Test
     fun repeatedScreenOnDoesNotRestartSettling() {
         val presence = OwnerPresence(screenOn = false, keyguardLocked = false)
