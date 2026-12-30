@@ -63,6 +63,7 @@ object Device {
         wake()
         repeat(4) {
             shell("wm dismiss-keyguard")
+            if (keyguard.isKeyguardLocked) shell("input swipe 500 1500 500 300") // Android 8 menolak perintah di atas.
             SystemClock.sleep(700)
             if (keyguard.isKeyguardLocked) typePin()
             if (isUnlockedWithin(1_500)) return

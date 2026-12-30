@@ -3,6 +3,7 @@ package dev.chargeralarm.ui
 import android.app.AlertDialog
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.chargeralarm.Device
 import dev.chargeralarm.Device.always
 import dev.chargeralarm.Device.eventually
@@ -154,6 +155,26 @@ class MainActivityTest {
         Views.click(second, "JAGA")
         second.eventuallyShows("BERHENTI")
         assertFalse(Views.shows(second, warning))
+    }
+
+    /**
+     * Setelah app dimatikan sistem, layar ini bisa hidup lagi lebih dulu daripada service.
+     * Selama HP terkunci, status harus dibiarkan supaya service bisa melanjutkan penjagaan.
+     */
+    @Test
+    fun interruptedGuardIsLeftForServiceWhileLocked() {
+        Device.setPin()
+        val screen = open()
+        Device.lock()
+        Device.onMain {
+            prefs.state = GuardState.GUARDING
+            InstrumentationRegistry.getInstrumentation().callActivityOnResume(screen)
+        }
+        assertEquals(GuardState.GUARDING, prefs.state)
+        assertFalse(prefs.guardInterrupted)
+        Device.unlock()
+        screen.eventuallyShows("Penjagaan sempat terhenti. Izinkan app berjalan di background.")
+        assertEquals(GuardState.OFF, prefs.state)
     }
 
     @Test

@@ -42,6 +42,8 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var prefs: GuardPrefs
+    private lateinit var keyguard: KeyguardManager
+    private lateinit var power: PowerManager
     private lateinit var sounds: SoundStore
     private lateinit var preview: SoundPreview
     private lateinit var battery: BatteryReading
@@ -57,6 +59,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = GuardPrefs(this)
+        keyguard = getSystemService(KeyguardManager::class.java)
+        power = getSystemService(PowerManager::class.java)
         sounds = SoundStore.create(this)
         preview = SoundPreview(this, sounds)
         battery = BatteryReading.current(this)
@@ -87,6 +91,15 @@ class MainActivity : Activity() {
         render()
     }
 
+    /** Saat kunci dibuka, onResume bisa terpanggil sebelum kunci dianggap terbuka. Fokus datang setelahnya. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            clearInterruptedGuard()
+            render()
+        }
+    }
+
     override fun onStop() {
         soundDialog?.dismiss()
         unregisterReceiver(batteryReceiver)
@@ -105,8 +118,14 @@ class MainActivity : Activity() {
 
     // Penjagaan
 
-    /** Membersihkan sisa penjagaan yang dimatikan sistem, dan mencatatnya supaya pengguna diberi tahu. */
+    /**
+     * Membersihkan sisa penjagaan yang dimatikan sistem, dan mencatatnya supaya pengguna diberi tahu.
+     *
+     * Selama HP terkunci, statusnya dibiarkan. Sistem bisa menghidupkan layar ini lebih dulu daripada
+     * [GuardService], dan membersihkannya sekarang akan membatalkan penjagaan yang hendak dilanjutkan.
+     */
     private fun clearInterruptedGuard() {
+        if (keyguard.isKeyguardLocked || !power.isInteractive) return
         if (isInterrupted(prefs.state, GuardService.isRunning)) {
             prefs.guardInterrupted = true
             prefs.state = GuardState.OFF
@@ -277,12 +296,11 @@ class MainActivity : Activity() {
         val warnings = warningsFor(
             PhoneStatus(
                 guardInterrupted = prefs.guardInterrupted,
-                hasScreenLock = getSystemService(KeyguardManager::class.java).isDeviceSecure,
+                hasScreenLock = keyguard.isDeviceSecure,
                 totalSilence = notificationManager.currentInterruptionFilter ==
                     NotificationManager.INTERRUPTION_FILTER_NONE,
                 notificationsAllowed = notificationManager.areNotificationsEnabled(),
-                batteryUnrestricted = getSystemService(PowerManager::class.java)
-                    .isIgnoringBatteryOptimizations(packageName),
+                batteryUnrestricted = power.isIgnoringBatteryOptimizations(packageName),
             ),
         )
         val container = findViewById<ViewGroup>(R.id.warnings)
