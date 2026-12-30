@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0B6E4F</color>
+    <color name="background">#FAFAF8</color>
+    <color name="text">#1A1C1A</color>
+    <color name="text_secondary">#5A605C</color>
+    <color name="accent">#0B6E4F</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="neutral">#E3E6E2</color>
+    <color name="danger">#B3261E</color>
+    <color name="on_danger">#FFFFFF</color>
+    <color name="warning_background">#FBEFD5</color>
+    <color name="warning_text">#5C4200</color>
 </resources>

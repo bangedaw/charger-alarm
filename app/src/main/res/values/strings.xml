@@ -1,4 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Charger Alarm</string>
+
+    <!-- Layar utama -->
+    <string name="percent">%1$d%%</string>
+    <string name="battery_unplugged">Charger tidak terpasang</string>
+    <string name="battery_full">Baterai penuh</string>
+    <string name="battery_charging">Sedang mengisi</string>
+    <string name="battery_not_charging">Charger terpasang, tidak mengisi</string>
+    <string name="guard">JAGA</string>
+    <string name="stop_guard">BERHENTI</string>
+    <string name="stop_alarm_main">HENTIKAN ALARM</string>
+    <string name="plug_in_first">Colokkan charger dulu</string>
+    <string name="already_full">Baterai sudah penuh. Nyalakan \"Tetap jaga setelah penuh\" untuk tetap menjaga.</string>
+    <string name="sound">Suara alarm</string>
+    <string name="siren">Sirene</string>
+    <string name="keep_guarding">Tetap jaga setelah penuh</string>
+
+    <!-- Pilihan suara -->
+    <string name="pick_file">Pilih file audio</string>
+    <string name="use_siren">Pakai sirene bawaan</string>
+    <string name="try_sound">Coba suara</string>
+    <string name="stop_sound">Berhenti</string>
+    <string name="close">Tutup</string>
+    <string name="own_sound">Suara pilihan</string>
+    <string name="sound_too_large">File terlalu besar (maksimal 20 MB)</string>
+    <string name="sound_not_playable">File ini tidak bisa diputar</string>
+    <string name="sound_read_failed">File tidak bisa dibaca</string>
+
+    <!-- Peringatan -->
+    <string name="warning_interrupted">Penjagaan sempat terhenti. Izinkan app berjalan di background.</string>
+    <string name="warning_no_lock">Kunci layar belum aktif. Siapa pun bisa menghentikan alarm.</string>
+    <string name="warning_silence">HP dalam mode senyap total. Alarm bisa tidak terdengar.</string>
+    <string name="warning_notifications">Notifikasi dimatikan. Layar alarm bisa tidak muncul.</string>
+    <string name="warning_battery">Penghemat baterai bisa mematikan penjagaan.</string>
+
+    <!-- Layar alarm -->
+    <string name="alarm_title">Charger dicabut</string>
+    <string name="alarm_text">Buka kunci untuk menghentikan</string>
+    <string name="unlock">Buka kunci</string>
+    <string name="stop_alarm">Hentikan alarm</string>
+
+    <!-- Notifikasi dan Quick Settings -->
+    <string name="channel_guard">Penjagaan aktif</string>
+    <string name="channel_alarm">Alarm</string>
+    <string name="notification_guarding">HP sedang dijaga · %1$d%%</string>
+    <string name="notification_alarm">Charger dicabut. Buka kunci untuk menghentikan.</string>
+    <string name="notification_full">Baterai penuh, penjagaan selesai</string>
+    <string name="guard_stopped">Penjagaan berhenti</string>
+    <string name="tile_label">Jaga charger</string>
 </resources>

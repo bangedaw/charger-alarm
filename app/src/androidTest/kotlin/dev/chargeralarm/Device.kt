@@ -1,0 +1,124 @@
+package dev.chargeralarm
+
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.os.ParcelFileDescriptor
+import android.os.PowerManager
+import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.chargeralarm.guard.GuardPrefs
+import dev.chargeralarm.guard.GuardService
+import dev.chargeralarm.guard.GuardState
+import dev.chargeralarm.ui.MainActivity
+import org.junit.Assert.assertTrue
+
+/** Mengendalikan emulator seperti yang dilakukan pengguna: mencabut charger, mengunci, membuka kunci. */
+object Device {
+    private const val PIN = "1234"
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val context: Context = instrumentation.targetContext
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val keyguard = context.getSystemService(KeyguardManager::class.java)
+    private val power = context.getSystemService(PowerManager::class.java)
+
+    fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .use { it.readBytes().decodeToString() }
+
+    fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    // Baterai
+
+    fun plug() { shell("dumpsys battery set ac 1") }
+    fun unplug() { shell("dumpsys battery unplug") }
+    fun level(percent: Int) { shell("dumpsys battery set level $percent") }
+
+    // Kunci layar
+
+    fun setPin() { shell("locksettings set-pin $PIN") }
+    fun disableLock() { shell("locksettings set-disabled true") }
+
+    fun sleep() {
+        shell("input keyevent KEYCODE_SLEEP")
+        eventually("layar mati") { !power.isInteractive }
+    }
+
+    /** Mematikan layar dan memastikan kunci sudah aktif. */
+    fun lock() {
+        sleep()
+        eventually("kunci layar aktif") { keyguard.isKeyguardLocked }
+    }
+
+    fun wake() {
+        shell("input keyevent KEYCODE_WAKEUP")
+        eventually("layar menyala") { power.isInteractive }
+    }
+
+    fun unlock() {
+        wake()
+        shell("wm dismiss-keyguard")
+        SystemClock.sleep(700)
+        if (keyguard.isKeyguardLocked) enterPin()
+    }
+
+    fun enterPin() {
+        shell("input text $PIN")
+        shell("input keyevent KEYCODE_ENTER")
+        eventually("kunci layar terbuka") { !keyguard.isKeyguardLocked }
+    }
+
+    fun reset() {
+        unlock() // Sebelum PIN dihapus, karena layar alarm bisa sedang menutupi layar kunci.
+        shell("locksettings clear --old $PIN")
+        shell("locksettings set-disabled false")
+        GuardService.stop(context)
+        eventually("service berhenti") { !GuardService.isRunning }
+        shell("dumpsys battery reset")
+        GuardPrefs(context).apply {
+            state = GuardState.OFF
+            keepGuardingWhenFull = true
+        }
+    }
+
+    // Suara
+
+    fun alarmPlaybacks(): Int =
+        audio.activePlaybackConfigurations.count { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+
+    fun isRinging() = alarmPlaybacks() > 0
+
+    var alarmVolume: Int
+        get() = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+        set(value) = audio.setStreamVolume(AudioManager.STREAM_ALARM, value, 0)
+
+    val maxAlarmVolume: Int get() = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+
+    // App
+
+    fun openApp(intent: Intent = Intent(context, MainActivity::class.java)): Activity =
+        instrumentation.startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    // Menunggu
+
+    fun eventually(what: String, timeoutMs: Long = 5_000, condition: () -> Boolean): Long {
+        val start = SystemClock.elapsedRealtime()
+        while (!condition()) {
+            assertTrue("Tidak terjadi dalam $timeoutMs ms: $what", SystemClock.elapsedRealtime() - start < timeoutMs)
+            SystemClock.sleep(25)
+        }
+        return SystemClock.elapsedRealtime() - start
+    }
+
+    /** Memastikan kondisi terus terpenuhi selama [durationMs]. */
+    fun always(what: String, durationMs: Long, condition: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + durationMs
+        while (SystemClock.elapsedRealtime() < end) {
+            assertTrue("Tidak bertahan selama $durationMs ms: $what", condition())
+            SystemClock.sleep(50)
+        }
+    }
+}
