@@ -1,0 +1,28 @@
+# Uji di HP asli
+
+Emulator tidak bisa meniru penghemat baterai tiap merek, speaker, dan headset. Isi satu tabel untuk setiap HP yang diuji.
+
+Sebelum mulai: aktifkan kunci layar, pasang build rilis, dan selesaikan semua peringatan di layar utama.
+
+## HP 1
+
+- Merek dan tipe:
+- Versi Android:
+- Tanggal:
+
+| No | Langkah | Hasil yang diharapkan | Hasil |
+|---|---|---|---|
+| 1 | Jaga, kunci HP, cabut charger | Alarm berbunyi paling lambat 2 detik kemudian, layar merah tampil | |
+| 2 | Tekan tombol volume saat alarm berbunyi | Alarm tetap kencang | |
+| 3 | Colokkan charger lagi saat alarm berbunyi | Alarm tetap berbunyi | |
+| 4 | Buka kunci HP | Alarm berhenti, volume alarm kembali seperti semula | |
+| 5 | Jaga, kunci, buka kunci, lalu cabut charger | Tidak ada alarm | |
+| 6 | Ulangi langkah 1 dalam mode senyap | Alarm tetap berbunyi | |
+| 7 | Ulangi langkah 1 dengan headset kabel atau Bluetooth tersambung | Alarm terdengar dari speaker HP | |
+| 8 | Jaga dengan layar mati, cabut charger, perhatikan apakah layar menyala sendiri | Alarm tetap berbunyi | |
+| 9 | Goyangkan kabel sampai putus sesaat | Tidak ada alarm | |
+| 10 | Pilih file audio sendiri, lalu ulangi langkah 1 | Suara pilihan yang berbunyi | |
+| 11 | Mulai penjagaan dari Quick Settings | Penjagaan aktif | |
+| 12 | Jaga semalaman dalam keadaan terkunci, lalu cabut charger | Alarm berbunyi paling lambat 2 detik kemudian | |
+
+Langkah 12 yang paling penting. Kalau gagal, buka app dan lihat apakah muncul pesan "Penjagaan sempat terhenti", lalu izinkan app berjalan di background dan ulangi.

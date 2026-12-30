@@ -83,12 +83,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (isInterrupted(prefs.state, GuardService.isRunning)) {
-            prefs.guardInterrupted = true
-            prefs.state = GuardState.OFF
-        }
-        // Volume tersisa hanya jika app mati saat alarm berbunyi.
-        if (prefs.state == GuardState.OFF) restoreAlarmVolume(this, prefs)
+        clearInterruptedGuard()
         render()
     }
 
@@ -109,6 +104,16 @@ class MainActivity : Activity() {
     }
 
     // Penjagaan
+
+    /** Membersihkan sisa penjagaan yang dimatikan sistem, dan mencatatnya supaya pengguna diberi tahu. */
+    private fun clearInterruptedGuard() {
+        if (isInterrupted(prefs.state, GuardService.isRunning)) {
+            prefs.guardInterrupted = true
+            prefs.state = GuardState.OFF
+        }
+        // Volume tersisa hanya jika app mati saat alarm berbunyi.
+        if (prefs.state == GuardState.OFF) restoreAlarmVolume(this, prefs)
+    }
 
     private fun onMainButton() {
         if (prefs.state != GuardState.OFF) {
@@ -148,6 +153,7 @@ class MainActivity : Activity() {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (intent.action != ACTION_START_GUARD || fromHistory) return
         intent.action = Intent.ACTION_MAIN
+        clearInterruptedGuard()
         if (prefs.state == GuardState.OFF) onMainButton()
     }
 

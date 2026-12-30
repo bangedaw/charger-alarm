@@ -2,8 +2,6 @@ package dev.chargeralarm.tile
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -15,18 +13,31 @@ import dev.chargeralarm.ui.MainActivity
 
 /** Tombol "Jaga charger" di Quick Settings. Dari layar kunci, kunci harus dibuka dulu. */
 class GuardTileService : TileService() {
+    private var prefsObserver: AutoCloseable? = null
+
+    /** Dipanggil setiap kali panel dibuka. Status dibaca ulang supaya tombol tidak menampilkan penjagaan yang sudah mati. */
     override fun onStartListening() {
-        qsTile?.apply {
-            state = if (GuardPrefs(this@GuardTileService).state == GuardState.OFF) Tile.STATE_INACTIVE
-            else Tile.STATE_ACTIVE
-            updateTile()
-        }
+        prefsObserver?.close()
+        prefsObserver = GuardPrefs(this).observe(::render)
+        render()
+    }
+
+    override fun onStopListening() {
+        prefsObserver?.close()
+        prefsObserver = null
     }
 
     override fun onClick() = unlockAndRun {
-        if (GuardPrefs(this).state != GuardState.OFF && GuardService.isRunning) GuardService.stop(this)
-        else openAppToStart()
+        if (isGuarding()) GuardService.stop(this) else openAppToStart()
     }
+
+    private fun render() {
+        val tile = qsTile ?: return
+        tile.state = if (isGuarding()) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.updateTile()
+    }
+
+    private fun isGuarding() = GuardPrefs(this).state != GuardState.OFF && GuardService.isRunning
 
     /** Penjagaan dimulai dari layar app, karena Android tidak menjamin tombol ini boleh memulainya langsung. */
     @SuppressLint("StartActivityAndCollapseDeprecated")
@@ -40,11 +51,5 @@ class GuardTileService : TileService() {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
         }
-    }
-
-    companion object {
-        /** Meminta sistem membaca ulang status, karena tombol tidak diperbarui dengan sendirinya. */
-        fun refresh(context: Context) =
-            requestListeningState(context, ComponentName(context, GuardTileService::class.java))
     }
 }

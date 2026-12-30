@@ -71,6 +71,13 @@ class StartCommandTest {
     }
 
     @Test
+    fun startCommandWorksAfterGuardWasKilled() {
+        prefs.state = GuardState.ALARMING // status tersimpan, tetapi service tidak berjalan
+        screen = Device.openApp(command())
+        eventually("menjaga lagi") { prefs.state == GuardState.GUARDING && GuardService.isRunning }
+    }
+
+    @Test
     fun rotationDoesNotRestartGuard() {
         val open = Device.openApp(command())
         screen = open

@@ -18,7 +18,6 @@ import android.widget.Toast
 import dev.chargeralarm.R
 import dev.chargeralarm.alarm.AlarmPlayer
 import dev.chargeralarm.sound.SoundStore
-import dev.chargeralarm.tile.GuardTileService
 
 /**
  * Hidup hanya selama Menjaga dan Berbunyi. Menerjemahkan kejadian sistem menjadi [GuardEvent],
@@ -160,10 +159,7 @@ class GuardService : Service() {
     private fun dispatch(event: GuardEvent) {
         val conditions = Conditions(battery.plugged, battery.full, prefs.keepGuardingWhenFull)
         val decision = GuardLogic.decide(prefs.state, event, conditions)
-        if (decision.state != prefs.state) {
-            prefs.state = decision.state
-            GuardTileService.refresh(this)
-        }
+        if (decision.state != prefs.state) prefs.state = decision.state
         when (decision.effect) {
             GuardEffect.NONE -> Unit
             GuardEffect.BEGIN_GUARDING -> notifications.cancelFull()
