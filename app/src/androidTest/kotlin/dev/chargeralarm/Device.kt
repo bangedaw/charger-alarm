@@ -58,17 +58,35 @@ object Device {
         eventually("layar menyala") { power.isInteractive }
     }
 
+    /** Mencoba lagi jika layar PIN belum siap, karena sistem mengabaikan masukan selama animasi layar. */
     fun unlock() {
         wake()
-        shell("wm dismiss-keyguard")
-        SystemClock.sleep(700)
-        if (keyguard.isKeyguardLocked) enterPin()
+        repeat(4) {
+            shell("wm dismiss-keyguard")
+            SystemClock.sleep(700)
+            if (keyguard.isKeyguardLocked) typePin()
+            if (isUnlockedWithin(1_500)) return
+        }
+        throw AssertionError("Kunci layar tidak bisa dibuka")
     }
 
     fun enterPin() {
+        typePin()
+        eventually("kunci layar terbuka") { !keyguard.isKeyguardLocked }
+    }
+
+    private fun typePin() {
         shell("input text $PIN")
         shell("input keyevent KEYCODE_ENTER")
-        eventually("kunci layar terbuka") { !keyguard.isKeyguardLocked }
+    }
+
+    private fun isUnlockedWithin(timeoutMs: Long): Boolean {
+        val end = SystemClock.elapsedRealtime() + timeoutMs
+        while (keyguard.isKeyguardLocked) {
+            if (SystemClock.elapsedRealtime() > end) return false
+            SystemClock.sleep(25)
+        }
+        return true
     }
 
     fun reset() {
