@@ -1,6 +1,7 @@
 package dev.chargeralarm.guard
 
 import android.app.Activity
+import android.content.Intent
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chargeralarm.Device
@@ -117,7 +118,7 @@ class GuardServiceTest {
         Device.sleep()
         Device.unplug()
         Device.wake()
-        eventually("alarm berbunyi, status ${prefs.state}") { Device.isRinging() }
+        eventually("alarm berbunyi", timeoutMs = 2_500) { Device.isRinging() }
     }
 
     @Test
@@ -126,6 +127,39 @@ class GuardServiceTest {
         ring()
         GuardService.stop(Device.context)
         always("alarm terus berbunyi", 1_500) { Device.isRinging() }
+    }
+
+    /** Tombol Quick Settings mengirim perintah ini begitu PIN benar, sesaat sebelum kunci dinyatakan terbuka. */
+    @Test
+    fun stopSentJustBeforeUnlockIsKept() {
+        guard()
+        Device.lock()
+        Device.wake()
+        GuardService.stop(Device.context)
+        Device.unlock()
+        eventually("service berhenti") { !GuardService.isRunning && prefs.state == GuardState.OFF }
+    }
+
+    @Test
+    fun stopSentLongBeforeUnlockIsForgotten() {
+        Device.setPin()
+        guard()
+        Device.lock()
+        GuardService.stop(Device.context)
+        SystemClock.sleep(4_000)
+        Device.unlock()
+        always("tetap menjaga", 1_500) { prefs.state == GuardState.GUARDING }
+    }
+
+    /** App mati saat alarm berbunyi, lalu pemilik membuka kunci sebelum sistem menghidupkan app lagi. */
+    @Test
+    fun volumeIsRestoredWhenUnlockedBeforeRestart() {
+        Device.alarmVolume = Device.maxAlarmVolume
+        prefs.savedAlarmVolume = 2
+        prefs.state = GuardState.ALARMING
+        Device.context.startService(Intent(Device.context, GuardService::class.java))
+        eventually("alarm selesai") { prefs.state == GuardState.OFF && !GuardService.isRunning }
+        assertEquals(2, Device.alarmVolume)
     }
 
     @Test

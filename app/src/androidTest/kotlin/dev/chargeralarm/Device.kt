@@ -1,9 +1,11 @@
 package dev.chargeralarm
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.ParcelFileDescriptor
@@ -88,6 +90,23 @@ object Device {
             SystemClock.sleep(25)
         }
         return true
+    }
+
+    /** Mengetuk elemen di layar mana pun, termasuk panel milik sistem. */
+    fun tap(text: String) {
+        val automation = instrumentation.uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        val bounds = Rect()
+        eventually("\"$text\" tampil di layar") {
+            val node = automation.windows.firstNotNullOfOrNull { window ->
+                window.root?.findAccessibilityNodeInfosByText(text)?.firstOrNull { it.isVisibleToUser }
+            }
+            node?.getBoundsInScreen(bounds)
+            node != null
+        }
+        shell("input tap ${bounds.centerX()} ${bounds.centerY()}")
     }
 
     fun reset() {

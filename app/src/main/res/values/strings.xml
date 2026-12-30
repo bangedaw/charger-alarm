@@ -31,7 +31,7 @@
     <!-- Peringatan -->
     <string name="warning_interrupted">Penjagaan sempat terhenti. Izinkan app berjalan di background.</string>
     <string name="warning_no_lock">Kunci layar belum aktif. Siapa pun bisa menghentikan alarm.</string>
-    <string name="warning_silence">HP dalam mode senyap total. Alarm bisa tidak terdengar.</string>
+    <string name="warning_alarms_muted">Mode Jangan Ganggu membisukan alarm.</string>
     <string name="warning_notifications">Notifikasi dimatikan. Layar alarm bisa tidak muncul.</string>
     <string name="warning_battery">Penghemat baterai bisa mematikan penjagaan.</string>
 

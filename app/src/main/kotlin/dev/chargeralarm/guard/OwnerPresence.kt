@@ -41,7 +41,10 @@ class OwnerPresence(private var screenOn: Boolean, private var keyguardLocked: B
         keyguardLocked = false
         val unlocked = deviceSecure || lockSeen
         lockSeen = false
-        if (unlocked) settled = true
+        if (unlocked) {
+            screenOn = true // Kabar layar menyala bisa datang belakangan, dan tidak boleh mengulang masa tunggu.
+            settled = true
+        }
         return unlocked
     }
 

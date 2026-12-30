@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -297,8 +298,7 @@ class MainActivity : Activity() {
             PhoneStatus(
                 guardInterrupted = prefs.guardInterrupted,
                 hasScreenLock = keyguard.isDeviceSecure,
-                totalSilence = notificationManager.currentInterruptionFilter ==
-                    NotificationManager.INTERRUPTION_FILTER_NONE,
+                alarmsMuted = isAlarmMuted(notificationManager),
                 notificationsAllowed = notificationManager.areNotificationsEnabled(),
                 batteryUnrestricted = power.isIgnoringBatteryOptimizations(packageName),
             ),
@@ -315,10 +315,19 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Mode "hanya prioritas" juga membisukan alarm jika pengguna mematikan pengecualian untuk alarm. */
+    private fun isAlarmMuted(notificationManager: NotificationManager) =
+        when (notificationManager.currentInterruptionFilter) {
+            NotificationManager.INTERRUPTION_FILTER_NONE -> true
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY ->
+                getSystemService(AudioManager::class.java).isStreamMute(AudioManager.STREAM_ALARM)
+            else -> false
+        }
+
     private fun textOf(warning: Warning) = when (warning) {
         Warning.GUARD_WAS_STOPPED -> R.string.warning_interrupted
         Warning.NO_SCREEN_LOCK -> R.string.warning_no_lock
-        Warning.TOTAL_SILENCE -> R.string.warning_silence
+        Warning.ALARMS_MUTED -> R.string.warning_alarms_muted
         Warning.NOTIFICATIONS_OFF -> R.string.warning_notifications
         Warning.BATTERY_RESTRICTED -> R.string.warning_battery
     }
@@ -329,7 +338,7 @@ class MainActivity : Activity() {
         val intent = when (warning) {
             Warning.GUARD_WAS_STOPPED -> return VendorSettings.open(this)
             Warning.NO_SCREEN_LOCK -> Intent(Settings.ACTION_SECURITY_SETTINGS)
-            Warning.TOTAL_SILENCE -> Intent(Settings.ACTION_SOUND_SETTINGS)
+            Warning.ALARMS_MUTED -> Intent(Settings.ACTION_SOUND_SETTINGS)
             Warning.NOTIFICATIONS_OFF -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             Warning.BATTERY_RESTRICTED -> Intent(

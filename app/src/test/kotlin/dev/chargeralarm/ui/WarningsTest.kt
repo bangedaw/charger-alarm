@@ -10,7 +10,7 @@ class WarningsTest {
     private val ideal = PhoneStatus(
         guardInterrupted = false,
         hasScreenLock = true,
-        totalSilence = false,
+        alarmsMuted = false,
         notificationsAllowed = true,
         batteryUnrestricted = true,
     )
@@ -21,7 +21,7 @@ class WarningsTest {
     @Test
     fun eachProblemHasItsOwnWarning() {
         assertEquals(listOf(Warning.NO_SCREEN_LOCK), warningsFor(ideal.copy(hasScreenLock = false)))
-        assertEquals(listOf(Warning.TOTAL_SILENCE), warningsFor(ideal.copy(totalSilence = true)))
+        assertEquals(listOf(Warning.ALARMS_MUTED), warningsFor(ideal.copy(alarmsMuted = true)))
         assertEquals(listOf(Warning.NOTIFICATIONS_OFF), warningsFor(ideal.copy(notificationsAllowed = false)))
         assertEquals(listOf(Warning.BATTERY_RESTRICTED), warningsFor(ideal.copy(batteryUnrestricted = false)))
     }
@@ -46,7 +46,7 @@ class WarningsTest {
                 PhoneStatus(
                     guardInterrupted = true,
                     hasScreenLock = false,
-                    totalSilence = true,
+                    alarmsMuted = true,
                     notificationsAllowed = false,
                     batteryUnrestricted = false,
                 ),

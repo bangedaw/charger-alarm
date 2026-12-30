@@ -102,6 +102,15 @@ class OwnerPresenceTest {
         assertTrue(presence.isOpen(1_000))
     }
 
+    /** Android tidak menjamin urutan kabar "kunci dibuka" dan "layar menyala". */
+    @Test
+    fun realUnlockCountsEvenWhenScreenOnArrivesLater() {
+        val presence = OwnerPresence(screenOn = false, keyguardLocked = true)
+        presence.onUserPresent(deviceSecure = true)
+        presence.onScreenOn(keyguardLocked = false, nowMs = 1_000)
+        assertTrue(presence.isOpen(1_001))
+    }
+
     @Test
     fun repeatedScreenOnDoesNotRestartSettling() {
         val presence = OwnerPresence(screenOn = false, keyguardLocked = false)

@@ -27,8 +27,13 @@ class GuardTileService : TileService() {
         prefsObserver = null
     }
 
-    override fun onClick() = unlockAndRun {
-        if (isGuarding()) GuardService.stop(this) else openAppToStart()
+    /**
+     * Maksud pengguna ditentukan saat tombol ditekan. Membuka kunci bisa lebih dulu menghentikan alarm,
+     * dan memeriksa status setelahnya akan membuat tombol ini memulai penjagaan baru.
+     */
+    override fun onClick() {
+        val stopping = isGuarding()
+        unlockAndRun { if (stopping) GuardService.stop(this) else openAppToStart() }
     }
 
     private fun render() {

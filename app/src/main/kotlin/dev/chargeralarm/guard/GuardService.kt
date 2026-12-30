@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import dev.chargeralarm.R
 import dev.chargeralarm.alarm.AlarmPlayer
+import dev.chargeralarm.alarm.restoreAlarmVolume
 import dev.chargeralarm.sound.SoundStore
 
 /**
@@ -28,6 +29,7 @@ import dev.chargeralarm.sound.SoundStore
 class GuardService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val window = UnplugWindow()
+    private val windowEnd = Runnable { finishUnplugWindow() }
     private lateinit var prefs: GuardPrefs
     private lateinit var notifications: GuardNotifications
     private lateinit var alarm: AlarmPlayer
@@ -77,7 +79,7 @@ class GuardService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> if (enterForeground()) dispatch(GuardEvent.START_PRESSED)
-            ACTION_STOP -> if (!keyguard.isKeyguardLocked) dispatch(GuardEvent.STOP_PRESSED)
+            ACTION_STOP -> stopOnceUnlocked(deadlineMs = now() + STOP_WAIT_MS)
             else -> restore()
         }
         if (prefs.state == GuardState.OFF) {
@@ -96,6 +98,15 @@ class GuardService : Service() {
         alarmLock.release()
         isRunning = false
         super.onDestroy()
+    }
+
+    /**
+     * Perintah dari tombol Quick Settings bisa datang sesaat sebelum sistem menyatakan kunci terbuka.
+     * Karena itu perintahnya ditunggu sebentar, dan tetap tidak berlaku selama HP terkunci.
+     */
+    private fun stopOnceUnlocked(deadlineMs: Long) {
+        if (!keyguard.isKeyguardLocked) dispatch(GuardEvent.STOP_PRESSED)
+        else if (now() < deadlineMs) handler.postDelayed({ stopOnceUnlocked(deadlineMs) }, STOP_CHECK_MS)
     }
 
     /** Sistem menghidupkan ulang service. Status terakhir dilanjutkan, bukan dimulai dari awal. */
@@ -139,12 +150,12 @@ class GuardService : Service() {
         if (prefs.state != GuardState.GUARDING || window.isRunning) return
         unplugLock.acquire(UNPLUG_LOCK_TIMEOUT_MS)
         window.start(ownerPresent = isPhoneOpen())
-        handler.postDelayed(::finishUnplugWindow, UnplugWindow.DELAY_MS)
+        handler.postDelayed(windowEnd, UnplugWindow.DELAY_MS)
     }
 
     private fun cancelUnplugWindow() {
         if (!window.isRunning) return
-        handler.removeCallbacksAndMessages(null)
+        handler.removeCallbacks(windowEnd)
         window.cancel()
         unplugLock.release()
     }
@@ -188,6 +199,8 @@ class GuardService : Service() {
     private fun shutDown() {
         cancelUnplugWindow()
         alarm.stop()
+        // Volume juga bisa tersisa dari alarm yang terputus karena app dimatikan sistem.
+        restoreAlarmVolume(this, prefs)
         alarmLock.release()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -228,6 +241,8 @@ class GuardService : Service() {
         private const val ACTION_START = "dev.chargeralarm.action.START"
         private const val ACTION_STOP = "dev.chargeralarm.action.STOP"
         private const val UNPLUG_LOCK_TIMEOUT_MS = 5_000L
+        private const val STOP_WAIT_MS = 3_000L
+        private const val STOP_CHECK_MS = 100L
 
         @Volatile
         var isRunning = false
@@ -238,7 +253,7 @@ class GuardService : Service() {
             context.startForegroundService(Intent(context, GuardService::class.java).setAction(ACTION_START))
         }
 
-        /** Menghentikan penjagaan atau alarm. Diabaikan selama kunci layar aktif. */
+        /** Menghentikan penjagaan atau alarm. Diabaikan jika kunci layar tidak segera dibuka. */
         fun stop(context: Context) {
             if (isRunning) context.startService(Intent(context, GuardService::class.java).setAction(ACTION_STOP))
         }

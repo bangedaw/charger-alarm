@@ -1,6 +1,7 @@
 package dev.chargeralarm.ui
 
 import android.app.AlertDialog
+import android.app.NotificationManager
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,6 +17,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -175,6 +177,27 @@ class MainActivityTest {
         Device.unlock()
         screen.eventuallyShows("Penjagaan sempat terhenti. Izinkan app berjalan di background.")
         assertEquals(GuardState.OFF, prefs.state)
+    }
+
+    /** Sejak Android 9, mode Jangan Ganggu "hanya prioritas" bisa diatur supaya ikut membisukan alarm. */
+    @Test
+    fun doNotDisturbThatMutesAlarmsIsReported() {
+        assumeTrue(Build.VERSION.SDK_INT >= 28)
+        val notifications = Device.context.getSystemService(NotificationManager::class.java)
+        Device.shell("cmd notification allow_dnd ${Device.context.packageName}")
+        val original = notifications.notificationPolicy
+        try {
+            notifications.notificationPolicy = NotificationManager.Policy(0, 0, 0)
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            eventually("Jangan Ganggu aktif") {
+                notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
+            }
+            open().eventuallyShows("Mode Jangan Ganggu membisukan alarm.")
+        } finally {
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+            notifications.notificationPolicy = original
+            Device.shell("cmd notification disallow_dnd ${Device.context.packageName}")
+        }
     }
 
     @Test
