@@ -1,7 +1,6 @@
 package dev.chargeralarm.ui
 
 import android.app.AlertDialog
-import android.app.NotificationManager
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -183,21 +182,7 @@ class MainActivityTest {
     @Test
     fun doNotDisturbThatMutesAlarmsIsReported() {
         assumeTrue(Build.VERSION.SDK_INT >= 28)
-        val notifications = Device.context.getSystemService(NotificationManager::class.java)
-        Device.shell("cmd notification allow_dnd ${Device.context.packageName}")
-        val original = notifications.notificationPolicy
-        try {
-            notifications.notificationPolicy = NotificationManager.Policy(0, 0, 0)
-            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-            eventually("Jangan Ganggu aktif") {
-                notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
-            }
-            open().eventuallyShows("Mode Jangan Ganggu membisukan alarm.")
-        } finally {
-            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
-            notifications.notificationPolicy = original
-            Device.shell("cmd notification disallow_dnd ${Device.context.packageName}")
-        }
+        Device.withAlarmsMuted { open().eventuallyShows("Mode Jangan Ganggu membisukan alarm.") }
     }
 
     @Test

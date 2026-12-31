@@ -77,6 +77,7 @@ class SoundStoreTest {
         store.import(bytes("lama"))
         assertEquals(ImportResult.READ_FAILED, store.import { throw IOException() })
         assertEquals(ImportResult.READ_FAILED, store.import { throw SecurityException() })
+        assertEquals(ImportResult.READ_FAILED, store.import { throw IllegalStateException() })
         assertEquals(ImportResult.READ_FAILED, store.import { null })
         assertEquals(ImportResult.READ_FAILED, store.import { BrokenStream() })
         assertCurrentSound("lama")

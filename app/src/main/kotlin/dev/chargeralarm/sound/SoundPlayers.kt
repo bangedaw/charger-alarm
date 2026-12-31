@@ -8,7 +8,6 @@ import android.media.MediaPlayer
 import android.os.Build
 import dev.chargeralarm.R
 import java.io.File
-import java.io.IOException
 
 /** Memuat file untuk memastikan Android mengenali formatnya dan ada suara di dalamnya. */
 internal fun canBePlayed(file: File): Boolean = try {
@@ -16,9 +15,7 @@ internal fun canBePlayed(file: File): Boolean = try {
     val hasSound = player.duration != 0
     player.release()
     hasSound
-} catch (e: IOException) {
-    false
-} catch (e: RuntimeException) {
+} catch (e: Exception) {
     false
 }
 
@@ -40,9 +37,7 @@ fun createAlarmMediaPlayer(context: Context, custom: File?): MediaPlayer {
     if (custom != null) {
         try {
             return load { setDataSource(custom.path) }
-        } catch (e: IOException) {
-            // Lanjut ke sirene bawaan.
-        } catch (e: RuntimeException) {
+        } catch (e: Exception) {
             // Lanjut ke sirene bawaan.
         }
     }

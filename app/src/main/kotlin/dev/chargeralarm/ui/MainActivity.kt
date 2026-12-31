@@ -88,7 +88,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        clearInterruptedGuard()
+        if (isPhoneOpen()) clearInterruptedGuard()
         render()
     }
 
@@ -96,7 +96,7 @@ class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            clearInterruptedGuard()
+            if (isPhoneOpen()) clearInterruptedGuard()
             render()
         }
     }
@@ -119,14 +119,15 @@ class MainActivity : Activity() {
 
     // Penjagaan
 
+    private fun isPhoneOpen() = power.isInteractive && !keyguard.isKeyguardLocked
+
     /**
      * Membersihkan sisa penjagaan yang dimatikan sistem, dan mencatatnya supaya pengguna diberi tahu.
      *
-     * Selama HP terkunci, statusnya dibiarkan. Sistem bisa menghidupkan layar ini lebih dulu daripada
-     * [GuardService], dan membersihkannya sekarang akan membatalkan penjagaan yang hendak dilanjutkan.
+     * Selama HP terkunci, jangan dipanggil tanpa permintaan pengguna. Sistem bisa menghidupkan layar ini lebih dulu
+     * daripada [GuardService], dan membersihkannya saat itu akan membatalkan penjagaan yang hendak dilanjutkan.
      */
     private fun clearInterruptedGuard() {
-        if (keyguard.isKeyguardLocked || !power.isInteractive) return
         if (isInterrupted(prefs.state, GuardService.isRunning)) {
             prefs.guardInterrupted = true
             prefs.state = GuardState.OFF
@@ -173,6 +174,7 @@ class MainActivity : Activity() {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (intent.action != ACTION_START_GUARD || fromHistory) return
         intent.action = Intent.ACTION_MAIN
+        // Perintah ini bisa datang sesaat sebelum kunci dinyatakan terbuka, jadi kuncinya tidak diperiksa.
         clearInterruptedGuard()
         if (prefs.state == GuardState.OFF) onMainButton()
     }
@@ -349,6 +351,8 @@ class MainActivity : Activity() {
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
+            VendorSettings.open(this)
+        } catch (e: SecurityException) { // Sebagian merek melarang app lain membuka halamannya.
             VendorSettings.open(this)
         }
     }

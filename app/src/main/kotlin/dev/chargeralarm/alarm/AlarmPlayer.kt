@@ -8,7 +8,6 @@ import android.os.Looper
 import dev.chargeralarm.guard.GuardPrefs
 import dev.chargeralarm.sound.SoundStore
 import dev.chargeralarm.sound.createAlarmMediaPlayer
-import java.io.IOException
 
 /**
  * Membunyikan alarm pada volume maksimal sampai dihentikan.
@@ -33,7 +32,10 @@ class AlarmPlayer(
         customSoundFailed = false
         // Nilai yang tersisa berarti app sempat mati saat alarm berbunyi. Volume sekarang sudah maksimal,
         // jadi menyimpannya akan menghapus volume pengguna yang sebenarnya.
-        if (prefs.savedAlarmVolume == null) prefs.savedAlarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+        // Saat dibisukan, Android melaporkan 0. Mengembalikan angka itu membuat alarm lain nyaris tidak terdengar.
+        if (prefs.savedAlarmVolume == null && !audio.isStreamMute(AudioManager.STREAM_ALARM)) {
+            prefs.savedAlarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+        }
         keepRinging()
     }
 
@@ -65,10 +67,8 @@ class AlarmPlayer(
                 }
                 start()
             }
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             releasePlayer() // Dicoba lagi pada pemeriksaan berikutnya.
-        } catch (e: RuntimeException) {
-            releasePlayer()
         }
     }
 

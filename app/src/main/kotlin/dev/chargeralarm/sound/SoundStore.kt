@@ -2,8 +2,9 @@ package dev.chargeralarm.sound
 
 import android.content.Context
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 enum class ImportResult { OK, TOO_LARGE, NOT_PLAYABLE, READ_FAILED }
 
@@ -21,12 +22,12 @@ class SoundStore(private val dir: File, private val isPlayable: (File) -> Boolea
             return when {
                 !copyWithinLimit(input) -> ImportResult.TOO_LARGE
                 incoming.length() == 0L || !isPlayable(incoming) -> ImportResult.NOT_PLAYABLE
-                !incoming.renameTo(current) -> ImportResult.READ_FAILED
-                else -> ImportResult.OK
+                else -> {
+                    Files.move(incoming.toPath(), current.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                    ImportResult.OK
+                }
             }
-        } catch (e: IOException) {
-            return ImportResult.READ_FAILED
-        } catch (e: SecurityException) {
+        } catch (e: Exception) { // Penyedia file dari app lain bisa gagal dengan error apa pun.
             return ImportResult.READ_FAILED
         } finally {
             incoming.delete()
