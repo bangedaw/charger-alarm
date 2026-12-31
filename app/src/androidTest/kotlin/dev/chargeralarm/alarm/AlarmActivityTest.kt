@@ -14,6 +14,7 @@ import dev.chargeralarm.guard.GuardPrefs
 import dev.chargeralarm.guard.GuardService
 import dev.chargeralarm.guard.GuardState
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -90,6 +91,17 @@ class AlarmActivityTest {
         Thread.sleep(1_500) // Animasi layar PIN.
         Device.enterPin()
         eventually("alarm berhenti") { !Device.isRinging() && prefs.state == GuardState.OFF }
+    }
+
+    @Test
+    fun stopsWithoutUnlockIfAllowed() {
+        prefs.stopWhileLocked = true
+        ringWhileLocked()
+        val screen = alarmScreen()
+        assertFalse(Views.shows(screen, "Buka kunci untuk menghentikan"))
+        Views.click(screen, "Hentikan alarm")
+        eventually("alarm berhenti") { !Device.isRinging() }
+        assertTrue(Device.context.getSystemService(KeyguardManager::class.java).isKeyguardLocked)
     }
 
     @Test

@@ -20,6 +20,10 @@ Kalau charger dicabut saat HP terkunci, alarm berbunyi sekitar 1 detik kemudian 
 
 **Tombol Quick Settings:** geser turun panel notifikasi sampai penuh, tekan ikon pensil, lalu seret "Jaga charger" ke panel.
 
+**Pengingat baterai penuh:** nyalakan "Ingatkan saat baterai penuh". Selama menjaga, nada alarm HP berbunyi paling lama 30 detik saat baterai mencapai 100%. Geser notifikasinya untuk menghentikan, tanpa perlu membuka kunci.
+
+**Matikan alarm dari layar kunci:** nyalakan "Matikan alarm tanpa buka kunci". Perlu diingat, siapa pun yang memegang HP juga bisa mematikan alarmnya. Penjagaan yang belum berbunyi tetap hanya bisa dihentikan setelah kunci dibuka.
+
 **Suara sendiri:** tekan "Suara alarm" lalu "Pilih file audio". File disalin ke app, jadi aslinya boleh dihapus.
 
 ## Memasang ke HP

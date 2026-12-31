@@ -123,6 +123,8 @@ object Device {
         GuardPrefs(context).apply {
             state = GuardState.OFF
             keepGuardingWhenFull = true
+            remindWhenFull = false
+            stopWhileLocked = false
         }
     }
 

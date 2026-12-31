@@ -1,6 +1,7 @@
 package dev.chargeralarm.guard
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -127,6 +128,53 @@ class GuardServiceTest {
         ring()
         GuardService.stop(Device.context)
         always("alarm terus berbunyi", 1_500) { Device.isRinging() }
+    }
+
+    @Test
+    fun alarmStopsWhileLockedIfAllowed() {
+        prefs.stopWhileLocked = true
+        Device.setPin()
+        ring()
+        GuardService.stop(Device.context)
+        eventually("alarm berhenti") { !Device.isRinging() && prefs.state == GuardState.OFF }
+    }
+
+    /** Izin itu hanya untuk alarm. Kalau penjagaan juga bisa dihentikan, HP bisa diambil tanpa bunyi. */
+    @Test
+    fun guardStillNeedsUnlockToStop() {
+        prefs.stopWhileLocked = true
+        Device.setPin()
+        guard()
+        Device.lock()
+        GuardService.stop(Device.context)
+        always("tetap menjaga", 4_000) { prefs.state == GuardState.GUARDING }
+    }
+
+    private fun reminderShown() = Device.context.getSystemService(NotificationManager::class.java)
+        .activeNotifications.any { it.notification.channelId == "reminder" }
+
+    @Test
+    fun remindsOnceWhenFull() {
+        prefs.remindWhenFull = true
+        guard()
+        Device.level(100)
+        eventually("pengingat muncul") { reminderShown() }
+        Device.context.getSystemService(NotificationManager::class.java).cancelAll()
+        Device.level(99)
+        Device.level(100)
+        always("tidak mengingatkan lagi", 1_500) { !reminderShown() }
+        assertEquals(GuardState.GUARDING, prefs.state)
+    }
+
+    @Test
+    fun remindsEvenIfGuardEndsWhenFull() {
+        prefs.remindWhenFull = true
+        prefs.keepGuardingWhenFull = false
+        guard()
+        Device.level(100)
+        eventually("penjagaan selesai") { !GuardService.isRunning }
+        assertTrue(reminderShown())
+        Device.context.getSystemService(NotificationManager::class.java).cancelAll()
     }
 
     /** Tombol Quick Settings mengirim perintah ini begitu PIN benar, sesaat sebelum kunci dinyatakan terbuka. */

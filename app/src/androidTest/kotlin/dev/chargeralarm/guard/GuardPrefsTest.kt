@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chargeralarm.Device
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -24,6 +25,8 @@ class GuardPrefsTest {
     fun defaults() {
         assertEquals(GuardState.OFF, prefs().state)
         assertTrue(prefs().keepGuardingWhenFull)
+        assertFalse(prefs().remindWhenFull)
+        assertFalse(prefs().stopWhileLocked)
         assertNull(prefs().soundName)
         assertNull(prefs().savedAlarmVolume)
     }
@@ -33,11 +36,15 @@ class GuardPrefsTest {
         prefs().apply {
             state = GuardState.ALARMING
             keepGuardingWhenFull = false
+            remindWhenFull = true
+            stopWhileLocked = true
             soundName = "sirene.mp3"
             savedAlarmVolume = 0
         }
         assertEquals(GuardState.ALARMING, prefs().state)
         assertEquals(false, prefs().keepGuardingWhenFull)
+        assertTrue(prefs().remindWhenFull)
+        assertTrue(prefs().stopWhileLocked)
         assertEquals("sirene.mp3", prefs().soundName)
         assertEquals(0, prefs().savedAlarmVolume)
     }
