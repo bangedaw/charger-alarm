@@ -1,5 +1,8 @@
 package dev.chargeralarm.alarm
 
+import android.content.ContextWrapper
+import android.content.res.Resources
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chargeralarm.Device
 import dev.chargeralarm.Device.eventually
@@ -11,6 +14,7 @@ import dev.chargeralarm.R
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +82,17 @@ class AlarmPlayerTest {
     }
 
     @Test
+    fun mutedVolumeIsNotRestored() {
+        assumeTrue(Build.VERSION.SDK_INT >= 28)
+        Device.withAlarmsMuted {
+            Device.onMain { player.start() }
+            assertNull(prefs.savedAlarmVolume)
+            Device.onMain { player.stop() }
+        }
+        eventually("volume tidak mengecil") { Device.alarmVolume == Device.maxAlarmVolume }
+    }
+
+    @Test
     fun startTwicePlaysOnce() {
         start()
         Device.onMain { player.start() }
@@ -117,5 +132,16 @@ class AlarmPlayerTest {
         eventually("contoh berbunyi") { Device.isRinging() }
         Device.onMain { preview.toggle { stopped++ } }
         eventually("contoh berhenti", timeoutMs = 1_000) { stopped == 1 && !Device.isRinging() }
+    }
+
+    @Test
+    fun previewThatCannotStartIsReportedAsStopped() {
+        val broken = object : ContextWrapper(Device.context) {
+            override fun getResources(): Resources = throw IllegalStateException()
+        }
+        var stopped = 0
+        Device.onMain { SoundPreview(broken, store).toggle { stopped++ } }
+        assertEquals(1, stopped)
+        assertEquals(0, Device.alarmPlaybacks())
     }
 }

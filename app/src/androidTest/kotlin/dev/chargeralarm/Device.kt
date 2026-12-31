@@ -3,11 +3,13 @@ package dev.chargeralarm
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.SystemClock
@@ -20,6 +22,11 @@ import org.junit.Assert.assertTrue
 
 /** Mengendalikan emulator seperti yang dilakukan pengguna: mencabut charger, mengunci, membuka kunci. */
 object Device {
+    init {
+        // Uji ini memasang dan mengetik PIN, yang bisa mengunci HP asli.
+        check(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") { "Hanya boleh dijalankan di emulator" }
+    }
+
     private const val PIN = "1234"
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context: Context = instrumentation.targetContext
@@ -131,6 +138,23 @@ object Device {
         set(value) = audio.setStreamVolume(AudioManager.STREAM_ALARM, value, 0)
 
     val maxAlarmVolume: Int get() = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+
+    /** Menjalankan [block] saat Jangan Ganggu "hanya prioritas" membisukan alarm. Hanya untuk Android 9 ke atas. */
+    fun withAlarmsMuted(block: () -> Unit) {
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        shell("cmd notification allow_dnd ${context.packageName}")
+        val original = notifications.notificationPolicy
+        try {
+            notifications.notificationPolicy = NotificationManager.Policy(0, 0, 0)
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            eventually("alarm dibisukan") { audio.isStreamMute(AudioManager.STREAM_ALARM) }
+            block()
+        } finally {
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+            notifications.notificationPolicy = original
+            shell("cmd notification disallow_dnd ${context.packageName}")
+        }
+    }
 
     // App
 

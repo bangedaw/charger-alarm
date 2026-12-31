@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
-import java.io.IOException
 
 /** "Coba suara": memutar suara terpilih pada volume alarm saat ini, lalu berhenti sendiri. */
 class SoundPreview(private val context: Context, private val store: SoundStore) {
@@ -24,7 +23,7 @@ class SoundPreview(private val context: Context, private val store: SoundStore) 
                 start()
             }
             handler.postDelayed(::stop, DURATION_MS)
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             onStopped()
         }
     }

@@ -10,7 +10,7 @@ class UnplugWindow {
     private var ownerPresent = false
 
     fun start(ownerPresent: Boolean) {
-        this.ownerPresent = ownerPresent || (isRunning && this.ownerPresent)
+        this.ownerPresent = ownerPresent
         isRunning = true
     }
 

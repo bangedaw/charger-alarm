@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.chargeralarm.Device
 import dev.chargeralarm.Device.always
 import dev.chargeralarm.Device.eventually
@@ -74,6 +75,20 @@ class StartCommandTest {
     fun startCommandWorksAfterGuardWasKilled() {
         prefs.state = GuardState.ALARMING // status tersimpan, tetapi service tidak berjalan
         screen = Device.openApp(command())
+        eventually("menjaga lagi") { prefs.state == GuardState.GUARDING && GuardService.isRunning }
+    }
+
+    /** Perintah bisa sampai sebelum sistem menyatakan kunci terbuka. */
+    @Test
+    fun startCommandWorksAfterGuardWasKilledEvenIfStillLocked() {
+        Device.setPin()
+        val open = Device.openApp()
+        screen = open
+        Device.lock()
+        Device.onMain {
+            prefs.state = GuardState.GUARDING // status tersimpan, tetapi service tidak berjalan
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(open, command())
+        }
         eventually("menjaga lagi") { prefs.state == GuardState.GUARDING && GuardService.isRunning }
     }
 

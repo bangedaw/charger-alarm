@@ -39,13 +39,6 @@ class UnplugWindowTest {
     fun windowThatNeverStartedHasNoResult() = assertNull(window.finish())
 
     @Test
-    fun secondStartKeepsOwnerPresence() {
-        window.start(ownerPresent = true)
-        window.start(ownerPresent = false)
-        assertEquals(true, window.finish())
-    }
-
-    @Test
     fun ownerSeenBeforeStartDoesNotCount() {
         window.onOwnerSeen()
         window.start(ownerPresent = false)
