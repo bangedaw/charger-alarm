@@ -6,6 +6,10 @@ set -euo pipefail
 app=dev.chargeralarm
 serial=${1:-$(adb get-serialno)}
 sh_() { adb -s "$serial" shell "$@"; }
+case $(sh_ getprop ro.hardware | tr -d '\r') in
+  ranchu|goldfish) ;;
+  *) echo "GAGAL: $serial bukan emulator. Skrip ini mengubah PIN, jadi tidak boleh dijalankan di HP asli."; exit 1 ;;
+esac
 state() { sh_ run-as $app cat shared_prefs/guard.xml 2>/dev/null | sed -n 's/.*name="state">\([A-Z]*\)<.*/\1/p'; }
 pid() { sh_ pidof $app 2>/dev/null | tr -d '\r' || true; }
 # Android 8 menulis usage=4, versi baru menulis usage=USAGE_ALARM.
