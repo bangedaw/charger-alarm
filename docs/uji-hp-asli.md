@@ -28,5 +28,8 @@ Sebelum mulai: aktifkan kunci layar, pasang build rilis, dan selesaikan semua pe
 | 14 | Jaga, kunci, tekan "Jaga charger" di Quick Settings dari layar kunci, lalu buka kunci | Penjagaan berhenti | |
 | 15 | Jaga, kunci, lalu cari daftar app aktif di panel notifikasi (Android 13 ke atas) | App tidak bisa dihentikan tanpa membuka kunci | |
 | 16 | Jaga semalaman dalam keadaan terkunci, lalu cabut charger | Alarm berbunyi paling lambat 2 detik kemudian | |
+| 17 | Nyalakan "Ingatkan saat baterai penuh", jaga dari bawah 100%, kunci, tunggu penuh | Nada alarm HP berbunyi paling lama 30 detik, sekali saja | |
+| 18 | Geser notifikasi pengingat dari layar kunci saat berbunyi | Nada berhenti, HP tetap dijaga | |
+| 19 | Nyalakan "Matikan alarm tanpa buka kunci", ulangi langkah 1, lalu tekan "Hentikan alarm" | Alarm berhenti dan HP tetap terkunci | |
 
 Langkah 16 yang paling penting. Kalau gagal, buka app dan lihat apakah muncul pesan "Penjagaan sempat terhenti", lalu izinkan app berjalan di background dan ulangi.

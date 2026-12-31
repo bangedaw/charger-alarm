@@ -15,7 +15,9 @@
     <string name="already_full">Baterai sudah penuh. Nyalakan \"Tetap jaga setelah penuh\" untuk tetap menjaga.</string>
     <string name="sound">Suara alarm</string>
     <string name="siren">Sirene</string>
+    <string name="remind_when_full">Ingatkan saat baterai penuh</string>
     <string name="keep_guarding">Tetap jaga setelah penuh</string>
+    <string name="stop_while_locked">Matikan alarm tanpa buka kunci</string>
 
     <!-- Pilihan suara -->
     <string name="pick_file">Pilih file audio</string>
@@ -32,7 +34,7 @@
     <string name="warning_interrupted">Penjagaan sempat terhenti. Izinkan app berjalan di background.</string>
     <string name="warning_no_lock">Kunci layar belum aktif. Siapa pun bisa menghentikan alarm.</string>
     <string name="warning_alarms_muted">Mode Jangan Ganggu membisukan alarm.</string>
-    <string name="warning_notifications">Notifikasi dimatikan. Layar alarm bisa tidak muncul.</string>
+    <string name="warning_notifications">Notifikasi dimatikan. Layar alarm dan pengingat bisa tidak muncul.</string>
     <string name="warning_battery">Penghemat baterai bisa mematikan penjagaan.</string>
 
     <!-- Layar alarm -->

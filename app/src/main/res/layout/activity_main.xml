@@ -92,11 +92,29 @@
         </LinearLayout>
 
         <Switch
+            android:id="@+id/remind_when_full"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:text="@string/remind_when_full"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <Switch
             android:id="@+id/keep_guarding"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="56dp"
             android:text="@string/keep_guarding"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <Switch
+            android:id="@+id/stop_while_locked"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:text="@string/stop_while_locked"
             android:textColor="@color/text"
             android:textSize="16sp" />
 

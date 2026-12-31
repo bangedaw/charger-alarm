@@ -120,6 +120,10 @@ class MainActivityTest {
         eventually("tersimpan") { !prefs.keepGuardingWhenFull }
         Views.click(screen, "Tetap jaga setelah penuh")
         eventually("tersimpan") { prefs.keepGuardingWhenFull }
+        Views.click(screen, "Ingatkan saat baterai penuh")
+        eventually("tersimpan") { prefs.remindWhenFull }
+        Views.click(screen, "Matikan alarm tanpa buka kunci")
+        eventually("tersimpan") { prefs.stopWhileLocked }
     }
 
     @Test

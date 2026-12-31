@@ -24,6 +24,15 @@ class GuardPrefs(context: Context) {
         get() = prefs.getBoolean(KEEP_GUARDING, true)
         set(value) = prefs.edit().putBoolean(KEEP_GUARDING, value).apply()
 
+    var remindWhenFull: Boolean
+        get() = prefs.getBoolean(REMIND_WHEN_FULL, false)
+        set(value) = prefs.edit().putBoolean(REMIND_WHEN_FULL, value).apply()
+
+    /** Alarm yang sedang berbunyi boleh dihentikan tanpa membuka kunci, oleh siapa pun. */
+    var stopWhileLocked: Boolean
+        get() = prefs.getBoolean(STOP_WHILE_LOCKED, false)
+        set(value) = prefs.edit().putBoolean(STOP_WHILE_LOCKED, value).apply()
+
     /** Nama file suara pilihan untuk ditampilkan, atau `null` jika memakai sirene bawaan. */
     var soundName: String?
         get() = prefs.getString(SOUND_NAME, null)
@@ -54,6 +63,8 @@ class GuardPrefs(context: Context) {
     private companion object {
         const val STATE = "state"
         const val KEEP_GUARDING = "keep_guarding_when_full"
+        const val REMIND_WHEN_FULL = "remind_when_full"
+        const val STOP_WHILE_LOCKED = "stop_while_locked"
         const val SOUND_NAME = "sound_name"
         const val INTERRUPTED = "guard_interrupted"
         const val SAVED_VOLUME = "saved_alarm_volume"

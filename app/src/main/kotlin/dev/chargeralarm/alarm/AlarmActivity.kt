@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import dev.chargeralarm.R
@@ -40,7 +41,9 @@ class AlarmActivity : Activity() {
     override fun onResume() {
         super.onResume()
         val button = findViewById<Button>(R.id.alarm_button)
-        if (keyguard.isKeyguardLocked) {
+        val mustUnlock = keyguard.isKeyguardLocked && !prefs.stopWhileLocked
+        findViewById<View>(R.id.alarm_text).visibility = if (mustUnlock) View.VISIBLE else View.GONE
+        if (mustUnlock) {
             button.setText(R.string.unlock)
             button.setOnClickListener { keyguard.requestDismissKeyguard(this, null) }
         } else {

@@ -41,6 +41,9 @@ class GuardService : Service() {
     private lateinit var alarmLock: PowerManager.WakeLock
     private lateinit var prefsObserver: AutoCloseable
 
+    /** Baterai sudah pernah penuh pada penjagaan ini, supaya naik turun 99-100% tidak mengingatkan berulang kali. */
+    private var fullSeen = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -53,6 +56,7 @@ class GuardService : Service() {
         power = getSystemService(PowerManager::class.java)
         presence = OwnerPresence(screenOn = power.isInteractive, keyguardLocked = keyguard.isKeyguardLocked)
         battery = BatteryReading.current(this)
+        fullSeen = battery.full
         unplugLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ChargerAlarm:unplug")
             .apply { setReferenceCounted(false) }
         alarmLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ChargerAlarm:alarm")
@@ -102,10 +106,12 @@ class GuardService : Service() {
 
     /**
      * Perintah dari tombol Quick Settings bisa datang sesaat sebelum sistem menyatakan kunci terbuka.
-     * Karena itu perintahnya ditunggu sebentar, dan tetap tidak berlaku selama HP terkunci.
+     * Karena itu perintahnya ditunggu sebentar, dan tetap tidak berlaku selama HP terkunci. Pengecualiannya
+     * hanya alarm yang sedang berbunyi, jika pengguna mengizinkannya dihentikan tanpa membuka kunci.
      */
     private fun stopOnceUnlocked(deadlineMs: Long) {
-        if (!keyguard.isKeyguardLocked) dispatch(GuardEvent.STOP_PRESSED)
+        val allowedWhileLocked = prefs.stopWhileLocked && prefs.state == GuardState.ALARMING
+        if (allowedWhileLocked || !keyguard.isKeyguardLocked) dispatch(GuardEvent.STOP_PRESSED)
         else if (now() < deadlineMs) handler.postDelayed({ stopOnceUnlocked(deadlineMs) }, STOP_CHECK_MS)
     }
 
@@ -132,6 +138,7 @@ class GuardService : Service() {
                 Intent.ACTION_SCREEN_OFF -> presence.onScreenOff()
                 Intent.ACTION_USER_PRESENT -> if (presence.onUserPresent(keyguard.isDeviceSecure)) {
                     window.onOwnerSeen()
+                    notifications.cancelReminder()
                     dispatch(GuardEvent.UNLOCKED)
                 }
             }
@@ -142,8 +149,16 @@ class GuardService : Service() {
         val percentChanged = reading.percent != battery.percent
         battery = reading
         if (reading.plugged) cancelUnplugWindow() else startUnplugWindow()
+        if (!reading.plugged) notifications.cancelReminder()
+        remindOnceFull()
         dispatch(GuardEvent.STATUS_CHANGED)
         if (percentChanged && prefs.state == GuardState.GUARDING) notifications.updateGuarding(reading.percent)
+    }
+
+    private fun remindOnceFull() {
+        if (!battery.full || fullSeen) return
+        fullSeen = true
+        if (prefs.remindWhenFull && prefs.state == GuardState.GUARDING) notifications.remindFull()
     }
 
     private fun startUnplugWindow() {
@@ -210,8 +225,11 @@ class GuardService : Service() {
         val ringing = prefs.state == GuardState.ALARMING
         val id = if (ringing) GuardNotifications.ID_ALARM else GuardNotifications.ID_GUARD
         // Kalau kunci belum aktif, layar tidak dinyalakan supaya HP sempat terkunci sendiri.
-        val notification = if (ringing) notifications.alarm(fullScreen = keyguard.isKeyguardLocked)
-        else notifications.guarding(battery.percent)
+        val notification = if (ringing) {
+            notifications.alarm(fullScreen = keyguard.isKeyguardLocked, stoppable = prefs.stopWhileLocked)
+        } else {
+            notifications.guarding(battery.percent)
+        }
         return try {
             startForegroundCompat(id, notification)
             true
@@ -253,9 +271,11 @@ class GuardService : Service() {
             context.startForegroundService(Intent(context, GuardService::class.java).setAction(ACTION_START))
         }
 
-        /** Menghentikan penjagaan atau alarm. Diabaikan jika kunci layar tidak segera dibuka. */
+        /** Menghentikan penjagaan atau alarm. Selama HP terkunci, hanya berlaku sesuai [stopOnceUnlocked]. */
         fun stop(context: Context) {
-            if (isRunning) context.startService(Intent(context, GuardService::class.java).setAction(ACTION_STOP))
+            if (isRunning) context.startService(stopIntent(context))
         }
+
+        fun stopIntent(context: Context): Intent = Intent(context, GuardService::class.java).setAction(ACTION_STOP)
     }
 }

@@ -68,8 +68,10 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.main_button).setOnClickListener { onMainButton() }
         findViewById<View>(R.id.sound_row).setOnClickListener { showSoundDialog() }
-        findViewById<Switch>(R.id.keep_guarding).setOnCheckedChangeListener { _, checked ->
-            if (checked != prefs.keepGuardingWhenFull) prefs.keepGuardingWhenFull = checked
+        for ((id, setting) in toggles) {
+            findViewById<Switch>(id).setOnCheckedChangeListener { _, checked ->
+                if (checked != setting.get(prefs)) setting.set(prefs, checked)
+            }
         }
         if (savedInstanceState == null) handleStartCommand(intent)
     }
@@ -265,7 +267,7 @@ class MainActivity : Activity() {
         renderMainButton()
         renderMessage()
         findViewById<TextView>(R.id.sound_name).text = prefs.soundName ?: getString(R.string.siren)
-        findViewById<Switch>(R.id.keep_guarding).isChecked = prefs.keepGuardingWhenFull
+        for ((id, setting) in toggles) findViewById<Switch>(id).isChecked = setting.get(prefs)
         renderWarnings()
     }
 
@@ -361,6 +363,12 @@ class MainActivity : Activity() {
         const val ACTION_START_GUARD = "dev.chargeralarm.START_GUARD"
         private const val REQUEST_NOTIFICATIONS = 1
         private const val REQUEST_SOUND = 2
+
+        private val toggles = listOf(
+            R.id.remind_when_full to GuardPrefs::remindWhenFull,
+            R.id.keep_guarding to GuardPrefs::keepGuardingWhenFull,
+            R.id.stop_while_locked to GuardPrefs::stopWhileLocked,
+        )
 
         /** Satu thread, supaya dua impor tidak menulis ke file sementara yang sama. */
         private val importer = Executors.newSingleThreadExecutor()
