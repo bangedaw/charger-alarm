@@ -26,10 +26,20 @@ Kalau charger dicabut saat HP terkunci, alarm berbunyi sekitar 1 detik kemudian 
 
 Butuh Android 8.0 ke atas, JDK 21, dan Android SDK.
 
+Linux:
+
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk ANDROID_HOME=$HOME/Android/Sdk
 ./gradlew :app:assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Windows (PowerShell, dengan `JAVA_HOME` sudah mengarah ke JDK 21):
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+.\gradlew.bat :app:assembleRelease
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
 ```
 
 Di HP, aktifkan dulu **Opsi pengembang > USB debugging**. APK ditandatangani dengan kunci debug, jadi hanya cocok untuk pemakaian pribadi.
@@ -50,4 +60,4 @@ tools/verify-kill.sh                       # proses app dimatikan paksa saat men
 tools/make-siren.sh                        # membuat ulang sirene bawaan
 ```
 
-Jalankan uji emulator hanya di emulator, karena uji itu mengubah PIN dan status baterai perangkat.
+Uji emulator dan `verify-kill.sh` mengubah PIN dan status baterai perangkat, jadi keduanya menolak berjalan di HP asli.
